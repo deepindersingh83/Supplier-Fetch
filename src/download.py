@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 coloredlogs.install(level='DEBUG', logger=logger)
 
 today = time.strftime("%d%m%Y")
-downloadDir = str(Path.home() / "Downloads")
+downloadDir = "/home/content/htdocs/content.gamingdesktop.com.au/downloads"
 datafeedDir = downloadDir+'/'+today
 
 def create_directory():
@@ -54,12 +54,9 @@ def download_leader_m():
 
     feed = getenv.LEADER_M_FEED
     try:
-        logger.warning("Trying to Download Leader - M Feed")
+        logger.warning("Trying to Download Leader Feed")
         print(30*"-")
         r = requests.get(feed)
-        z = zipfile.ZipFile(io.BytesIO(r.content))
-        fileName = ''.join(z.namelist())
-        z.extractall(datafeedDir)
         try:
             os.remove(datafeedDir+'/leader-m.csv')
             logger.critical("Deleted previous datafeed")
@@ -85,9 +82,6 @@ def download_leader():
         logger.warning("Trying to Download Leader Feed")
         print(30*"-")
         r = requests.get(feed)
-        z = zipfile.ZipFile(io.BytesIO(r.content))
-        fileName = ''.join(z.namelist())
-        z.extractall(datafeedDir)
         try:
             os.remove(datafeedDir+'/leader.csv')
             logger.critical("Deleted previous datafeed")
@@ -95,7 +89,7 @@ def download_leader():
         except:
             logger.debug("Previous datafeed doesn't exist - nothing to delete")
             print(30*"-")
-        os.rename(datafeedDir+"/"+fileName, datafeedDir+'/leader.csv')
+        open(datafeedDir+'/leader.csv', 'wb').write(r.content)
         logger.debug("Successfully downloaded Leader to: " + datafeedDir)
         print(30*"-")
     except Exception as e:
@@ -218,7 +212,11 @@ def download_mittoni():
     }
 
     r = s.post(loginURL, headers=loginheaders, data=data)
-
+    cookies_dict = s.cookies.get_dict()
+    if 'sid' not in cookies_dict:   
+        logger.critical("MITTONI: Login failed - sid cookie not received")
+        print(30*"-")
+        return
     headers = {
         'authority': 'www.mittoni.com.au',
         'sec-ch-ua': '"Chromium";v="94", "Google Chrome";v="94", ";Not A Brand";v="99"',
@@ -233,7 +231,7 @@ def download_mittoni():
         'sec-fetch-dest': 'document',
         'referer': 'https://www.mittoni.com.au/account.php',
         'accept-language': 'en-US,en;q=0.9',
-        'cookie': 'cookie_test=please_accept_for_session; layout=classic; sid='+s.cookies.get_dict()['sid'],
+        'cookie': 'cookie_test=please_accept_for_session; layout=classic; sid='+cookies_dict['sid'],
     }
 
     params = (
@@ -530,29 +528,33 @@ def download_synnex():
         month = now.month
 
     query = A(subject='Reseller Product Report', date_gte=datetime.date(now.year, month, day))
-    with MailBox(host).login(username, password, 'Inbox') as mailbox:
-        logger.warning("Logged in")
-        for msg in mailbox.fetch(query):
-            for att in msg.attachments:
-                try:
-                    logger.warning("Trying to Download Synnex Feed - "+msg.date_str)
-                    print(30*"-")
+    try:
+        with MailBox(host).login(username, password, 'Inbox') as mailbox:
+            logger.warning("Logged in")
+            for msg in mailbox.fetch(query):
+                for att in msg.attachments:
                     try:
+                        logger.warning("Trying to Download Synnex Feed - "+msg.date_str)
+                        print(30*"-")
+                        try:
+                            os.remove(datafeedDir+'/synnex.csv')
+                            logger.critical("Deleted previous datafeed")
+                            print(30*"-")
+                        except:
+                            logger.debug("Previous datafeed doesn't exist - nothing to delete")
+                            print(30*"-")
+                        open(datafeedDir+'/synnex.csv', 'wb').write(att.payload)
+                        dataframe = pd.read_csv(datafeedDir+'/synnex.csv',delimiter="\t")
                         os.remove(datafeedDir+'/synnex.csv')
-                        logger.critical("Deleted previous datafeed")
+                        dataframe.to_csv(datafeedDir+'/synnex.csv', encoding='utf-8', index=False)
+                        logger.debug("Successfully downloaded Synnex to: " + datafeedDir)
                         print(30*"-")
-                    except:
-                        logger.debug("Previous datafeed doesn't exist - nothing to delete")
+                    except Exception as e:
+                        logger.critical(e)
                         print(30*"-")
-                    open(datafeedDir+'/synnex.csv', 'wb').write(att.payload)
-                    dataframe = pd.read_csv(datafeedDir+'/synnex.csv',delimiter="\t")
-                    os.remove(datafeedDir+'/synnex.csv')
-                    dataframe.to_csv(datafeedDir+'/synnex.csv', encoding='utf-8', index=False)
-                    logger.debug("Successfully downloaded Synnex to: " + datafeedDir)
-                    print(30*"-")
-                except Exception as e:
-                    logger.critical(e)
-                    print(30*"-")
+    except Exception as e:
+        logger.critical("SYNNEX: Failed to connect to email server - "+str(e))
+        print(30*"-")
 
 def download_ingram():
     print(30*"-")

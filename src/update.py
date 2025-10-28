@@ -8,7 +8,7 @@ logger = logging.getLogger(__name__)
 coloredlogs.install(level='DEBUG', logger=logger)
 
 today = time.strftime("%d%m%Y")
-downloadDir = str(Path.home() / "Downloads")
+downloadDir = "/home/content/htdocs/content.gamingdesktop.com.au/downloads"
 datafeedDir = downloadDir+'/'+today
 
 def update_leader():
@@ -836,5 +836,3 @@ def update():
    update_leader_brateck()
    update_anixter()
    update_thermaltake()
-   
-   

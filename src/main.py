@@ -8,8 +8,8 @@ logger = logging.getLogger(__name__)
 coloredlogs.install(level='DEBUG', logger=logger)
 
 today = time.strftime("%d%m%Y")
-downloadDir = str(Path.home() / "Downloads")
-datafeedDir = downloadDir+'/'+todayo
+downloadDir = "/home/content/htdocs/content.gamingdesktop.com.au/downloads"
+datafeedDir = downloadDir+'/'+today
 
 def main():
    menu = True

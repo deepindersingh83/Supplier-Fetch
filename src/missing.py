@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 coloredlogs.install(level='DEBUG', logger=logger)
 
 today = time.strftime("%d%m%Y")
-downloadDir = str(Path.home() / "Downloads")
+downloadDir = "/home/content/htdocs/content.gamingdesktop.com.au/downloads"
 datafeedDir = downloadDir+'/'+today
 
 newProdPattern = time.strftime("%Y%m%d")
